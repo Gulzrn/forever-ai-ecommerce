@@ -1,0 +1,43 @@
+# filepath: backend/render.yaml
+services:
+  - name: ecommerce-anomaly-api
+    type: web
+    env: python
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ecommerce-db
+          property: connectionString
+      - key: MODEL_PATH
+        value: "model/anomaly_model.pth"
+    autoDeploy: true
+    healthCheckPath: /health
+
+  - name: ecommerce-anomaly-dashboard
+    type: web
+    env: python
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run admin/dashboard.py --server.port 8501 --server.address 0.0.0.0
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ecommerce-db
+          property: connectionString
+      - key: API_URL
+        value: "https://ecommerce-anomaly-api.onrender.com"
+    autoDeploy: true
+
+databases:
+  - name: ecommerce-db
+    plan: free
+    region: oregon
+    databaseName: ecommerce
+    user: ecommerce_user
